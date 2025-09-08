@@ -1,3 +1,5 @@
+//// ------- UI STRUCTURE --------////
+
 // import React, { useState } from "react";
 // import {
 //   View,
@@ -100,6 +102,229 @@
 // });
 
 
+
+
+
+
+
+
+//// ------- MAIN CODE ------- ////
+
+// import React, { useState, useEffect, useContext } from "react";
+// import {
+//   View,
+//   Text,
+//   TextInput,
+//   TouchableOpacity,
+//   ScrollView,
+//   StyleSheet,
+//   Alert
+// } from "react-native";
+// import { useNavigation } from "@react-navigation/native";
+// import axios from "axios";
+// import { LocationContext } from "../context/LocationContext";
+
+// export default function Question14Screen() {
+//   const navigation = useNavigation();
+//   const { locationData } = useContext(LocationContext);
+
+//   const [fields, setFields] = useState([{ value: "" }]);
+//   const [isLoading, setIsLoading] = useState(false);
+//   const [hasExistingData, setHasExistingData] = useState(false);
+
+//   const API_BASE_URL = "https://aslocality.pollfirst.in/api/AsQuestion14";
+
+//   // Fetch existing data
+//   useEffect(() => {
+//     if (locationData.Researcher_mobile) {
+//       fetchExistingData();
+//     }
+//   }, [locationData.Researcher_mobile]);
+
+//   const fetchExistingData = async () => {
+//     try {
+//       setIsLoading(true);
+//       const response = await axios.get(
+//         `${API_BASE_URL}/by-researcher/${locationData.Researcher_mobile}`
+//       );
+
+//       if (response.data.success && response.data.data.length > 0) {
+//         const currentLocationRecords = response.data.data.filter(
+//           (record) => record.loc_id === locationData.LOC_ID
+//         );
+
+//         if (currentLocationRecords.length > 0) {
+//           setHasExistingData(true);
+//           const firstRecord = currentLocationRecords[0];
+
+//           const works = firstRecord.main_development_work_carried_out_by_MLA_or_MP_inthearea
+//             ? firstRecord.main_development_work_carried_out_by_MLA_or_MP_inthearea.split(",").map((w) => w.trim())
+//             : [""];
+
+//           setFields(works.map((w) => ({ value: w })));
+//         }
+//       }
+//     } catch (error) {
+//       console.log("No existing data found:", error.response?.data?.message || error.message);
+//       setHasExistingData(false);
+//     } finally {
+//       setIsLoading(false);
+//     }
+//   };
+
+//   const addField = () => {
+//     setFields([...fields, { value: "" }]);
+//   };
+
+//   const handleChange = (text, index) => {
+//     const newFields = [...fields];
+//     newFields[index].value = text;
+//     setFields(newFields);
+//   };
+
+//   const saveRecord = async (joinedWorks, isUpdate) => {
+//     const payload = {
+//       main_development_work_carried_out_by_MLA_or_MP_inthearea: joinedWorks,
+//       pc_name: locationData.PC_Name,
+//       ac_name: locationData.AC_Name,
+//       village_name: locationData.Village_Name,
+//       loc_id: locationData.LOC_ID,
+//       researcher_mobile: parseInt(locationData.Researcher_mobile),
+//     };
+
+//     const url = isUpdate ? `${API_BASE_URL}/update` : API_BASE_URL;
+//     const response = await axios.post(url, payload);
+//     return response.data;
+//   };
+
+//   const handleNext = async () => {
+//     if (!locationData.Researcher_mobile || !locationData.LOC_ID) {
+//       Alert.alert("Error", "Researcher mobile and Location ID are required.");
+//       return;
+//     }
+
+//     // collect works (keep all, including empty)
+//     const works = fields.map((f) => f.value.trim());
+
+//     // ✅ NEW VALIDATION: check if ANY field is empty
+//     if (works.some((w) => !w)) {
+//       Alert.alert("Error", "Please fill in all development work fields.");
+//       return;
+//     }
+
+//     setIsLoading(true);
+
+//     try {
+//       const joinedWorks = works.join(", ");
+//       const result = await saveRecord(joinedWorks, hasExistingData);
+
+//       if (result.success) {
+//         Alert.alert(
+//           "Success",
+//           hasExistingData ? "Data updated successfully!" : "Data saved successfully!",
+//           [{ text: "OK", onPress: () => navigation.navigate("Question15") }]
+//         );
+//       } else {
+//         Alert.alert("Error", result.message || "Failed to save data.");
+//       }
+//     } catch (error) {
+//       console.error("Error saving data:", error);
+//       Alert.alert(
+//         "Error",
+//         error.response?.data?.message || "Failed to save data. Please try again."
+//       );
+//     } finally {
+//       setIsLoading(false);
+//     }
+//   };
+
+
+//   return (
+//     <ScrollView contentContainerStyle={styles.container}>
+//       <Text style={styles.label}>
+//         Main development work carried out by MLA/MP in the area?
+//       </Text>
+
+//       {hasExistingData && (
+//         <View style={styles.infoBox}>
+//           <Text style={styles.infoText}>
+//             ℹ️ Existing data found. All entries will be combined and saved as one record.
+//           </Text>
+//         </View>
+//       )}
+
+//       {fields.map((field, index) => (
+//         <TextInput
+//           key={index}
+//           style={styles.input}
+//           placeholder={`Enter work ${index + 1}`}
+//           placeholderTextColor="black"
+//           value={field.value}
+//           onChangeText={(text) => handleChange(text, index)}
+//         />
+//       ))}
+
+//       <TouchableOpacity style={styles.addButton} onPress={addField} disabled={isLoading}>
+//         <Text style={styles.addText}>+ Add More</Text>
+//       </TouchableOpacity>
+
+//       <TouchableOpacity
+//         style={[styles.nextButton, isLoading && styles.disabledBtn]}
+//         onPress={handleNext}
+//         disabled={isLoading}
+//       >
+//         <Text style={styles.nextText}>{isLoading ? "Saving..." : "Next"}</Text>
+//       </TouchableOpacity>
+//     </ScrollView>
+//   );
+// }
+
+// const styles = StyleSheet.create({
+//   container: { padding: 20 },
+//   label: { fontSize: 16, fontWeight: "600", marginBottom: 15 },
+//   input: {
+//     borderWidth: 1,
+//     borderColor: "#ccc",
+//     borderRadius: 8,
+//     padding: 10,
+//     marginBottom: 10,
+//     color: "black",
+//   },
+//   addButton: {
+//     backgroundColor: "#eee",
+//     padding: 12,
+//     borderRadius: 8,
+//     marginBottom: 20,
+//     alignItems: "center",
+//   },
+//   addText: { fontSize: 14, fontWeight: "500", color: "black" },
+//   nextButton: {
+//     backgroundColor: "#007BFF",
+//     padding: 15,
+//     borderRadius: 8,
+//     alignItems: "center",
+//     marginBottom: 40
+//   },
+//   nextText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+//   disabledBtn: { backgroundColor: "#ccc" },
+//   infoBox: {
+//     backgroundColor: "#e7f3ff",
+//     padding: 10,
+//     borderRadius: 8,
+//     marginBottom: 12,
+//     borderLeftWidth: 4,
+//     borderLeftColor: "#007bff",
+//   },
+//   infoText: { fontSize: 14, color: "#0066cc" },
+// });
+
+
+
+
+
+
+////// ------ CODE WITH OFFLINE LOGIC --------//////
+
 import React, { useState, useEffect, useContext } from "react";
 import {
   View,
@@ -108,11 +333,14 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Alert
+  Alert,
+  ActivityIndicator,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import axios from "axios";
-import { LocationContext } from "../context/LocationContext"; // adjust path
+import NetInfo from "@react-native-community/netinfo";
+import { LocationContext } from "../context/LocationContext";
+import { getDB } from "../utils/Sqlite"; // ✅ reuse your SQLite util
 
 export default function Question14Screen() {
   const navigation = useNavigation();
@@ -124,55 +352,62 @@ export default function Question14Screen() {
 
   const API_BASE_URL = "https://aslocality.pollfirst.in/api/AsQuestion14";
 
-  // Fetch existing data
-  useEffect(() => {
-    if (locationData.Researcher_mobile) {
-      fetchExistingData();
-    }
-  }, [locationData.Researcher_mobile]);
-
-  const fetchExistingData = async () => {
-    try {
-      setIsLoading(true);
-      const response = await axios.get(
-        `${API_BASE_URL}/by-researcher/${locationData.Researcher_mobile}`
+  // --- SQLite Table ---
+  const createTable = async () => {
+    const db = await getDB();
+    await db.executeSql(`
+      CREATE TABLE IF NOT EXISTS tbl_question14 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        loc_id TEXT,
+        researcher_mobile TEXT,
+        works TEXT,
+        synced INTEGER
       );
+    `);
+  };
 
-      if (response.data.success && response.data.data.length > 0) {
-        const currentLocationRecords = response.data.data.filter(
-          (record) => record.loc_id === locationData.LOC_ID
-        );
+  // --- Insert/Update record locally ---
+  const upsertLocalRecord = async (locId, researcherMobile, works, synced) => {
+    const db = await getDB();
+    await db.executeSql(
+      `INSERT OR REPLACE INTO tbl_question14 (id, loc_id, researcher_mobile, works, synced)
+       VALUES (
+         (SELECT id FROM tbl_question14 WHERE loc_id=? AND researcher_mobile=?),
+         ?,?,?,?
+       );`,
+      [locId, researcherMobile, locId, researcherMobile, works, synced]
+    );
+  };
 
-        if (currentLocationRecords.length > 0) {
-          setHasExistingData(true);
-          const firstRecord = currentLocationRecords[0];
+  // --- Get cached record ---
+  const getCachedRecord = async (locId, researcherMobile) => {
+    const db = await getDB();
+    const [result] = await db.executeSql(
+      `SELECT * FROM tbl_question14 WHERE loc_id=? AND researcher_mobile=? LIMIT 1;`,
+      [locId, researcherMobile]
+    );
+    return result.rows.length > 0 ? result.rows.item(0) : null;
+  };
 
-          const works = firstRecord.main_development_work_carried_out_by_MLA_or_MP_inthearea
-            ? firstRecord.main_development_work_carried_out_by_MLA_or_MP_inthearea.split(",").map((w) => w.trim())
-            : [""];
+  // --- Sync unsynced records when online ---
+  const syncOfflineRecords = async () => {
+    const db = await getDB();
+    const [result] = await db.executeSql(`SELECT * FROM tbl_question14 WHERE synced=0;`);
+    const unsynced = result.rows.raw();
 
-          setFields(works.map((w) => ({ value: w })));
-        }
+    for (let record of unsynced) {
+      try {
+        await saveRecordAPI(record.works, false); // always insert/update via API
+        await upsertLocalRecord(record.loc_id, record.researcher_mobile, record.works, 1);
+        console.log("Synced offline record:", record);
+      } catch (err) {
+        console.log("Failed to sync record:", err);
       }
-    } catch (error) {
-      console.log("No existing data found:", error.response?.data?.message || error.message);
-      setHasExistingData(false);
-    } finally {
-      setIsLoading(false);
     }
   };
 
-  const addField = () => {
-    setFields([...fields, { value: "" }]);
-  };
-
-  const handleChange = (text, index) => {
-    const newFields = [...fields];
-    newFields[index].value = text;
-    setFields(newFields);
-  };
-
-  const saveRecord = async (joinedWorks, isUpdate) => {
+  // --- API Helpers ---
+  const saveRecordAPI = async (joinedWorks, isUpdate) => {
     const payload = {
       main_development_work_carried_out_by_MLA_or_MP_inthearea: joinedWorks,
       pc_name: locationData.PC_Name,
@@ -187,50 +422,128 @@ export default function Question14Screen() {
     return response.data;
   };
 
+  // --- Fetch existing data ---
+  const fetchExistingData = async () => {
+    try {
+      setIsLoading(true);
+      await createTable();
+
+      const net = await NetInfo.fetch();
+      if (net.isConnected) {
+        // sync unsynced local records first
+        await syncOfflineRecords();
+
+        const response = await axios.get(
+          `${API_BASE_URL}/by-researcher/${locationData.Researcher_mobile}`
+        );
+
+        if (response.data.success && response.data.data.length > 0) {
+          const currentLocationRecords = response.data.data.filter(
+            (record) => record.loc_id === locationData.LOC_ID
+          );
+
+          if (currentLocationRecords.length > 0) {
+            setHasExistingData(true);
+            const firstRecord = currentLocationRecords[0];
+
+            const works = firstRecord.main_development_work_carried_out_by_MLA_or_MP_inthearea
+              ? firstRecord.main_development_work_carried_out_by_MLA_or_MP_inthearea.split(",").map((w) => w.trim())
+              : [""];
+
+            setFields(works.map((w) => ({ value: w })));
+
+            // ✅ cache in SQLite
+            await upsertLocalRecord(
+              locationData.LOC_ID,
+              locationData.Researcher_mobile,
+              works.join(", "),
+              1
+            );
+          }
+        }
+      } else {
+        // offline → load from SQLite
+        const local = await getCachedRecord(
+          locationData.LOC_ID,
+          locationData.Researcher_mobile
+        );
+        if (local) {
+          setHasExistingData(true);
+          const works = local.works ? local.works.split(",").map((w) => w.trim()) : [""];
+          setFields(works.map((w) => ({ value: w })));
+        }
+      }
+    } catch (error) {
+      console.log("Error fetching record:", error.message);
+      setHasExistingData(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // --- Save data with offline-first logic ---
   const handleNext = async () => {
     if (!locationData.Researcher_mobile || !locationData.LOC_ID) {
       Alert.alert("Error", "Researcher mobile and Location ID are required.");
       return;
     }
 
-    // collect works (keep all, including empty)
     const works = fields.map((f) => f.value.trim());
 
-    // ✅ NEW VALIDATION: check if ANY field is empty
     if (works.some((w) => !w)) {
       Alert.alert("Error", "Please fill in all development work fields.");
       return;
     }
 
     setIsLoading(true);
-
     try {
       const joinedWorks = works.join(", ");
-      const result = await saveRecord(joinedWorks, hasExistingData);
+      const net = await NetInfo.fetch();
 
-      if (result.success) {
-        Alert.alert(
-          "Success",
-          hasExistingData ? "Data updated successfully!" : "Data saved successfully!",
-          [{ text: "OK", onPress: () => navigation.navigate("Question15") }]
-        );
+      if (net.isConnected) {
+        const result = await saveRecordAPI(joinedWorks, hasExistingData);
+
+        if (result.success) {
+          await upsertLocalRecord(locationData.LOC_ID, locationData.Researcher_mobile, joinedWorks, 1);
+          Alert.alert(
+            "Success",
+            hasExistingData ? "Data updated successfully!" : "Data saved successfully!",
+            [{ text: "OK", onPress: () => navigation.navigate("Question15") }]
+          );
+        } else {
+          Alert.alert("Error", result.message || "Failed to save data.");
+        }
       } else {
-        Alert.alert("Error", result.message || "Failed to save data.");
+        // offline → cache locally
+        await upsertLocalRecord(locationData.LOC_ID, locationData.Researcher_mobile, joinedWorks, 0);
+        Alert.alert("Offline", "Data saved locally and will sync when online.", [
+          { text: "OK", onPress: () => navigation.navigate("Question15") },
+        ]);
       }
     } catch (error) {
       console.error("Error saving data:", error);
-      Alert.alert(
-        "Error",
-        error.response?.data?.message || "Failed to save data. Please try again."
-      );
+      Alert.alert("Error", error.message || "Failed to save data.");
     } finally {
       setIsLoading(false);
     }
   };
 
+  useEffect(() => {
+    if (locationData?.Researcher_mobile && locationData?.LOC_ID) {
+      fetchExistingData();
+    }
+  }, [locationData.Researcher_mobile, locationData.LOC_ID]);
 
+  // --- UI ---
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      {isLoading && (
+        <View style={{ alignItems: "center", marginBottom: 15 }}>
+          <ActivityIndicator size="large" color="#007bff" />
+          <Text style={{ marginTop: 8, color: "#007bff" }}>Loading...</Text>
+        </View>
+      )}
+
       <Text style={styles.label}>
         Main development work carried out by MLA/MP in the area?
       </Text>
@@ -250,11 +563,20 @@ export default function Question14Screen() {
           placeholder={`Enter work ${index + 1}`}
           placeholderTextColor="black"
           value={field.value}
-          onChangeText={(text) => handleChange(text, index)}
+          onChangeText={(text) => {
+            const newFields = [...fields];
+            newFields[index].value = text;
+            setFields(newFields);
+          }}
+          editable={!isLoading}
         />
       ))}
 
-      <TouchableOpacity style={styles.addButton} onPress={addField} disabled={isLoading}>
+      <TouchableOpacity
+        style={styles.addButton}
+        onPress={() => setFields([...fields, { value: "" }])}
+        disabled={isLoading}
+      >
         <Text style={styles.addText}>+ Add More</Text>
       </TouchableOpacity>
 
@@ -293,7 +615,7 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 8,
     alignItems: "center",
-    marginBottom: 40
+    marginBottom: 40,
   },
   nextText: { color: "#fff", fontSize: 16, fontWeight: "600" },
   disabledBtn: { backgroundColor: "#ccc" },

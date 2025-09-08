@@ -1,3 +1,5 @@
+//// ------- UI STRUCTURE --------////
+
 // import React, { useState } from "react";
 // import {
 //   View,
@@ -82,6 +84,192 @@
 // export default Question27;
 
 
+
+
+
+
+
+
+
+//// ------- MAIN CODE ------- ////
+
+// import React, { useState, useEffect, useContext } from "react";
+// import {
+//   View,
+//   Text,
+//   TextInput,
+//   TouchableOpacity,
+//   StyleSheet,
+//   ActivityIndicator,
+//   ScrollView,
+//   Alert,
+// } from "react-native";
+// import { useNavigation } from "@react-navigation/native";
+// import axios from "axios";
+// import { LocationContext } from "../context/LocationContext";
+
+// const API_BASE = "https://aslocality.pollfirst.in/api/AsQuestion27";
+
+// const Question27 = () => {
+//   const navigation = useNavigation();
+//   const { locationData } = useContext(LocationContext);
+
+//   const [loading, setLoading] = useState(false);
+//   const [answer, setAnswer] = useState("");
+//   const [existingRecord, setExistingRecord] = useState(null);
+
+//   // Fetch existing data
+//   useEffect(() => {
+//     const fetchData = async () => {
+//       if (!locationData.Researcher_mobile) return;
+
+//       setLoading(true);
+//       try {
+//         const res = await axios.get(
+//           `${API_BASE}/by-researcher/${locationData.Researcher_mobile}`
+//         );
+
+//         if (res.data.success && res.data.data.length > 0) {
+//           const record = res.data.data.find(
+//             (r) => r.loc_id === locationData.LOC_ID
+//           );
+//           if (record) {
+//             setExistingRecord(record);
+//             setAnswer(record.suggested_locality_or_booth_strategy || "");
+//           }
+//         }
+//       } catch (err) {
+//         console.log("Fetch error:", err.message);
+//       } finally {
+//         setLoading(false);
+//       }
+//     };
+
+//     fetchData();
+//   }, [locationData]);
+
+//   // Handle Next button
+//   const handleNext = async () => {
+//     if (!answer.trim()) {
+//       Alert.alert("Validation", "Please enter your answer before proceeding.");
+//       return;
+//     }
+
+//     setLoading(true);
+//     try {
+//       if (existingRecord) {
+//         // Update existing
+//         const res = await axios.post(`${API_BASE}/update`, {
+//           loc_id: locationData.LOC_ID,
+//           researcher_mobile: locationData.Researcher_mobile,
+//           suggested_locality_or_booth_strategy: answer,
+//           pc_name: locationData.PC_Name,
+//           ac_name: locationData.AC_Name,
+//           village_name: locationData.Village_Name,
+//         });
+
+//         if (res.data.success) {
+//           Alert.alert("Success", "Record updated successfully.");
+//         }
+//       } else {
+//         // Create new
+//         const res = await axios.post(`${API_BASE}`, {
+//           loc_id: locationData.LOC_ID,
+//           researcher_mobile: locationData.Researcher_mobile,
+//           suggested_locality_or_booth_strategy: answer,
+//           pc_name: locationData.PC_Name,
+//           ac_name: locationData.AC_Name,
+//           village_name: locationData.Village_Name,
+//         });
+
+//         if (res.data.success) {
+//           Alert.alert("Success", "Record created successfully.");
+//         }
+//       }
+
+//       navigation.navigate("Question28");
+//     } catch (err) {
+//       console.log("Save error:", err.message);
+//       Alert.alert("Error", "Something went wrong while saving data.");
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
+
+//   return (
+//     <ScrollView contentContainerStyle={styles.container}>
+//       <Text style={styles.label}>
+//         Suggested Locality/ Booth strategy
+//       </Text>
+
+//       <TextInput
+//         style={styles.textArea}
+//         placeholder="Type your answer here..."
+//         placeholderTextColor="black"
+//         multiline
+//         numberOfLines={5}
+//         value={answer}
+//         onChangeText={setAnswer}
+//       />
+
+//       {loading ? (
+//         <ActivityIndicator size="large" color="#007bff" />
+//       ) : (
+//         <TouchableOpacity
+//           style={[styles.button, !answer.trim() && { backgroundColor: "#ccc" }]}
+//           onPress={handleNext}
+//           disabled={!answer.trim()}
+//         >
+//           <Text style={styles.buttonText}>Next</Text>
+//         </TouchableOpacity>
+//       )}
+//     </ScrollView>
+//   );
+// };
+
+// const styles = StyleSheet.create({
+//   container: {
+//     flexGrow: 1,
+//     padding: 20,
+//     backgroundColor: "#fff",
+//   },
+//   label: {
+//     fontSize: 18,
+//     fontWeight: "bold",
+//     marginBottom: 10,
+//   },
+//   textArea: {
+//     height: 120,
+//     borderColor: "#ccc",
+//     borderWidth: 1,
+//     borderRadius: 8,
+//     padding: 10,
+//     textAlignVertical: "top",
+//     marginBottom: 20,
+//   },
+//   button: {
+//     backgroundColor: "#007bff",
+//     paddingVertical: 12,
+//     borderRadius: 8,
+//     alignItems: "center",
+//   },
+//   buttonText: {
+//     color: "#fff",
+//     fontSize: 16,
+//     fontWeight: "bold",
+//   },
+// });
+
+// export default Question27;
+
+
+
+
+
+
+
+////// ------ CODE WITH OFFLINE LOGIC --------//////
+
 import React, { useState, useEffect, useContext } from "react";
 import {
   View,
@@ -95,7 +283,9 @@ import {
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import axios from "axios";
+import NetInfo from "@react-native-community/netinfo";
 import { LocationContext } from "../context/LocationContext";
+import { getDB } from "../utils/Sqlite"; // ✅ reuse your SQLite util
 
 const API_BASE = "https://aslocality.pollfirst.in/api/AsQuestion27";
 
@@ -107,13 +297,92 @@ const Question27 = () => {
   const [answer, setAnswer] = useState("");
   const [existingRecord, setExistingRecord] = useState(null);
 
-  // Fetch existing data
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!locationData.Researcher_mobile) return;
+  // --- Local DB setup ---
+  const createTable = async () => {
+    const db = await getDB();
+    await db.executeSql(`
+      CREATE TABLE IF NOT EXISTS tbl_question27 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        loc_id TEXT,
+        researcher_mobile TEXT,
+        suggested_locality_or_booth_strategy TEXT,
+        synced INTEGER
+      );
+    `);
+  };
 
-      setLoading(true);
+  // Upsert local record
+  const upsertLocalRecord = async (locId, researcherMobile, answer, synced) => {
+    const db = await getDB();
+    await db.executeSql(
+      `INSERT OR REPLACE INTO tbl_question27 (id, loc_id, researcher_mobile, suggested_locality_or_booth_strategy, synced)
+       VALUES (
+         (SELECT id FROM tbl_question27 WHERE loc_id=? AND researcher_mobile=?),
+         ?,?,?,?
+       );`,
+      [locId, researcherMobile, locId, researcherMobile, answer, synced]
+    );
+  };
+
+  // Get cached record
+  const getCachedRecord = async (locId, researcherMobile) => {
+    const db = await getDB();
+    const [result] = await db.executeSql(
+      `SELECT * FROM tbl_question27 WHERE loc_id=? AND researcher_mobile=? LIMIT 1;`,
+      [locId, researcherMobile]
+    );
+    return result.rows.length > 0 ? result.rows.item(0) : null;
+  };
+
+  // Sync unsynced records
+  const syncOfflineRecords = async () => {
+    const db = await getDB();
+    const [result] = await db.executeSql(`SELECT * FROM tbl_question27 WHERE synced=0;`);
+    const unsynced = result.rows.raw();
+
+    for (let record of unsynced) {
       try {
+        await createNewRecord({
+          loc_id: record.loc_id,
+          researcher_mobile: record.researcher_mobile,
+          suggested_locality_or_booth_strategy: record.suggested_locality_or_booth_strategy,
+          pc_name: locationData.PC_Name,
+          ac_name: locationData.AC_Name,
+          village_name: locationData.Village_Name,
+        });
+        await upsertLocalRecord(record.loc_id, record.researcher_mobile, record.suggested_locality_or_booth_strategy, 1);
+        console.log("Synced offline record:", record);
+      } catch (err) {
+        console.log("Failed to sync record:", err);
+      }
+    }
+  };
+
+  // --- API calls ---
+  const createNewRecord = async (data) => {
+    const res = await axios.post(`${API_BASE}`, data);
+    return res.data;
+  };
+
+  const updateExistingRecord = async (data) => {
+    const res = await axios.post(`${API_BASE}/update`, data);
+    return res.data;
+  };
+
+  // --- Check existing record ---
+  const checkExistingRecord = async () => {
+    if (!locationData.Researcher_mobile) return;
+
+    setLoading(true);
+    try {
+      await createTable();
+
+      const net = await NetInfo.fetch();
+      if (net.isConnected) {
+        // sync first
+        await syncOfflineRecords();
+
+        // fetch from API
         const res = await axios.get(
           `${API_BASE}/by-researcher/${locationData.Researcher_mobile}`
         );
@@ -125,71 +394,104 @@ const Question27 = () => {
           if (record) {
             setExistingRecord(record);
             setAnswer(record.suggested_locality_or_booth_strategy || "");
+            await upsertLocalRecord(
+              locationData.LOC_ID,
+              locationData.Researcher_mobile,
+              record.suggested_locality_or_booth_strategy,
+              1
+            );
           }
         }
-      } catch (err) {
-        console.log("Fetch error:", err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [locationData]);
-
-  // Handle Next button
-  const handleNext = async () => {
-    if (!answer.trim()) {
-      Alert.alert("Validation", "Please enter your answer before proceeding.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      if (existingRecord) {
-        // Update existing
-        const res = await axios.post(`${API_BASE}/update`, {
-          loc_id: locationData.LOC_ID,
-          researcher_mobile: locationData.Researcher_mobile,
-          suggested_locality_or_booth_strategy: answer,
-          pc_name: locationData.PC_Name,
-          ac_name: locationData.AC_Name,
-          village_name: locationData.Village_Name,
-        });
-
-        if (res.data.success) {
-          Alert.alert("Success", "Record updated successfully.");
-        }
       } else {
-        // Create new
-        const res = await axios.post(`${API_BASE}`, {
-          loc_id: locationData.LOC_ID,
-          researcher_mobile: locationData.Researcher_mobile,
-          suggested_locality_or_booth_strategy: answer,
-          pc_name: locationData.PC_Name,
-          ac_name: locationData.AC_Name,
-          village_name: locationData.Village_Name,
-        });
-
-        if (res.data.success) {
-          Alert.alert("Success", "Record created successfully.");
+        // offline → get from SQLite
+        const local = await getCachedRecord(
+          locationData.LOC_ID,
+          locationData.Researcher_mobile
+        );
+        if (local) {
+          setExistingRecord(local);
+          setAnswer(local.suggested_locality_or_booth_strategy || "");
         }
       }
-
-      navigation.navigate("Question28");
     } catch (err) {
-      console.log("Save error:", err.message);
-      Alert.alert("Error", "Something went wrong while saving data.");
+      console.log("Check error:", err.message);
     } finally {
       setLoading(false);
     }
   };
 
+  // --- Save / Update logic with offline-first ---
+  const saveData = async () => {
+    if (!answer.trim()) {
+      Alert.alert("Validation", "Please enter your answer before proceeding.");
+      return false;
+    }
+
+    setLoading(true);
+    try {
+      const recordData = {
+        loc_id: locationData.LOC_ID,
+        researcher_mobile: locationData.Researcher_mobile,
+        suggested_locality_or_booth_strategy: answer.trim(),
+        pc_name: locationData.PC_Name,
+        ac_name: locationData.AC_Name,
+        village_name: locationData.Village_Name,
+      };
+
+      const net = await NetInfo.fetch();
+      if (net.isConnected) {
+        if (existingRecord) {
+          await updateExistingRecord(recordData);
+          Alert.alert("Success", "Record updated successfully.");
+        } else {
+          await createNewRecord(recordData);
+          Alert.alert("Success", "Record created successfully.");
+        }
+        await upsertLocalRecord(recordData.loc_id, recordData.researcher_mobile, recordData.suggested_locality_or_booth_strategy, 1);
+      } else {
+        // offline
+        await upsertLocalRecord(recordData.loc_id, recordData.researcher_mobile, recordData.suggested_locality_or_booth_strategy, 0);
+        Alert.alert("Offline", "Data saved locally and will sync when online.");
+      }
+      return true;
+    } catch (err) {
+      console.log("Save error:", err.message);
+      Alert.alert("Error", "Something went wrong while saving data.");
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleNext = async () => {
+    const success = await saveData();
+    if (success) {
+      navigation.navigate("Question28");
+    }
+  };
+
+  useEffect(() => {
+    checkExistingRecord();
+  }, [locationData]);
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.label}>
-        Suggested Locality/ Booth strategy
-      </Text>
+      {loading && (
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color="#007bff" />
+          <Text style={styles.loadingText}>
+            {existingRecord ? "Updating..." : "Saving..."}
+          </Text>
+        </View>
+      )}
+
+      {existingRecord && (
+        <View style={styles.statusContainer}>
+          <Text style={styles.statusText}>✓ Existing data found - You can update it</Text>
+        </View>
+      )}
+
+      <Text style={styles.label}>Suggested Locality/ Booth strategy</Text>
 
       <TextInput
         style={styles.textArea}
@@ -199,34 +501,36 @@ const Question27 = () => {
         numberOfLines={5}
         value={answer}
         onChangeText={setAnswer}
+        editable={!loading}
       />
 
-      {loading ? (
-        <ActivityIndicator size="large" color="#007bff" />
-      ) : (
-        <TouchableOpacity
-          style={[styles.button, !answer.trim() && { backgroundColor: "#ccc" }]}
-          onPress={handleNext}
-          disabled={!answer.trim()}
-        >
-          <Text style={styles.buttonText}>Next</Text>
-        </TouchableOpacity>
-      )}
+      <TouchableOpacity
+        style={[styles.button, (!answer.trim() || loading) && { backgroundColor: "#ccc" }]}
+        onPress={handleNext}
+        disabled={!answer.trim() || loading}
+      >
+        <Text style={styles.buttonText}>
+          {existingRecord ? "Update & Next" : "Save & Next"}
+        </Text>
+      </TouchableOpacity>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    padding: 20,
-    backgroundColor: "#fff",
+  container: { flexGrow: 1, padding: 20, backgroundColor: "#fff" },
+  loaderContainer: { alignItems: "center", marginBottom: 20 },
+  loadingText: { marginTop: 10, color: "#007AFF", fontSize: 14 },
+  statusContainer: {
+    backgroundColor: "#d4edda",
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 15,
+    borderLeftWidth: 4,
+    borderLeftColor: "#28a745",
   },
-  label: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginBottom: 10,
-  },
+  statusText: { color: "#155724", fontSize: 14, fontWeight: "500" },
+  label: { fontSize: 18, fontWeight: "bold", marginBottom: 10 },
   textArea: {
     height: 120,
     borderColor: "#ccc",
@@ -235,6 +539,7 @@ const styles = StyleSheet.create({
     padding: 10,
     textAlignVertical: "top",
     marginBottom: 20,
+    color: "black",
   },
   button: {
     backgroundColor: "#007bff",
@@ -242,11 +547,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: "center",
   },
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
+  buttonText: { color: "#fff", fontSize: 16, fontWeight: "bold" },
 });
 
 export default Question27;

@@ -47,7 +47,9 @@ export default function App() {
       <Stack.Navigator initialRouteName='Login'>
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="DataScreen" component={DataScreen} />
-        <Stack.Screen name="Dashboard" component={Dashboard}  options={{ headerBackVisible: false }} />
+        <Stack.Screen name="Dashboard" component={Dashboard}
+          options={{ headerBackVisible: false }} 
+          />
         <Stack.Screen name="Question1" component={Question1} />
         <Stack.Screen name="Question2" component={Question2} />
         <Stack.Screen name="Question3" component={Question3} />
